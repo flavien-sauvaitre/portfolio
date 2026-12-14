@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FLAVIEN SAUVAITRE</title>
+  <meta name="description" content="Flavien Sauvaitre — films.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* Ta police Inter (variable), depuis le dossier 06-FONT */
+    @font-face {
+      font-family: "Inter Flav";
+      src: url("06-FONT/Inter/Inter-Italic-VariableFont_opsz,wght.ttf") format("truetype");
+      font-weight: 100 900; font-style: italic; font-display: swap;
+    }
+    @font-face {
+      font-family: "Inter Flav";
+      src: url("06-FONT/Inter/Inter-VariableFont_opsz,wght.ttf") format("truetype");
+      font-weight: 100 900; font-style: normal; font-display: swap;
+    }
+
+    :root {
+      --bg: #ffffff;
+      --fg: #111111;
+      --muted: #6b6b6b;
+      --slot: #ececec;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+      --title: "Inter Flav", "Inter", system-ui, sans-serif;
+      --col: clamp(280px, 23vw, 460px);   /* largeur de la colonne de gauche */
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.65;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    img, video { display: block; width: 100%; }
+    p { margin: 0; }
+
+    /* ---------- Menu : fixe, au milieu de l'écran ---------- */
+    nav.main {
+      position: fixed; inset: 50% 0 auto 0; z-index: 20;
+      transform: translateY(-50%);
+      height: 24px;
+      color: #fff;
+      mix-blend-mode: difference;      /* noir sur fond blanc, blanc sur la vidéo */
+      pointer-events: none;
+    }
+    nav.main a {
+      position: absolute; top: 0;
+      font-weight: 500; letter-spacing: .06em;
+      pointer-events: auto;
+      border-bottom: 1px solid transparent;
+    }
+    nav.main a:hover, nav.main a.active { border-color: currentColor; }
+    nav.main a[data-nav="home"]    { left: 39.1%; }
+    nav.main a[data-nav="films"]   { left: 51.6%; }
+    nav.main a[data-nav="reseaux"] { left: 57.8%; }
+    nav.main a[data-nav="info"]    { left: 65.8%; }
+
+    /* ---------- Signature, en bas à droite ---------- */
+    .signature {
+      position: fixed; right: 6.5vw; bottom: 6vh; z-index: 20;
+      width: clamp(110px, 8vw, 190px); height: auto;
+    }
+    .signature { transition: transform .5s cubic-bezier(.22, .61, .36, 1); transform-origin: 50% 60%; }
+    a:hover > .signature { transform: rotate(-4deg) scale(1.06); }   /* survol : légère inclinaison + petit zoom */
+    @media (prefers-reduced-motion: reduce) { a:hover > .signature { transform: none; } }
+    .signature.white { display: none; }
+    body.on-video .signature.black { display: none; }   /* sur la vidéo d'accueil : logo blanc */
+    body.on-video .signature.white { display: block; }
+
+    /* ---------- Emplacement vide (en attendant tes médias) ---------- */
+    .slot {
+      background: var(--slot); color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; text-align: center; padding: 12px;
+    }
+
+    #app { animation: fade .45s ease; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+    /* ---------- FLAVIEN SAUVAITRE : vidéo plein écran ---------- */
+    .hero { position: fixed; inset: 0; background: #000; }
+    .hero video, .hero .slot { width: 100%; height: 100%; object-fit: cover; }
+    .hero .slot { background: #1a1a1a; color: #9a9a9a; }
+
+    /* ---------- FILMS : colonne à gauche ---------- */
+    .column {
+      width: var(--col);
+      margin-left: 14px;
+      padding: 16px 0 120px;
+      display: flex; flex-direction: column; gap: 22px;
+    }
+    .film { display: flex; flex-direction: column; gap: 14px; }
+    .film .thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--slot); }
+    .film .thumb > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .film .title { padding-bottom: 4px; }
+    .films { position: relative; z-index: 2; }
+
+    /* Vidéo plein cadre derrière, au survol d'un film */
+    .film-bg {
+      position: fixed; top: 0; right: 0; bottom: 0; z-index: 1;
+      left: calc(var(--col) + 36px);
+      background: #000; opacity: 0; transition: opacity .35s ease;
+      pointer-events: none;
+    }
+    .film-bg.on { opacity: 1; }
+    .film-bg video { width: 100%; height: 100%; object-fit: cover; }
+
+    /* ---------- Page d'un film ---------- */
+    body.is-film nav.main, body.is-film .signature { display: none; }
+    .project { padding: 2.5vh 0 0; font-size: 11px; }
+    .p-top { display: grid; grid-template-columns: max(11.2vw, 190px) minmax(0, 77.6vw); }
+    .p-side { position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 8px 15%; }
+    .p-side .back { position: absolute; left: 16px; top: 64%; }
+    .p-side .back:hover, .p-nav a:hover, .film:hover .title { text-decoration: underline; text-underline-offset: 3px; }
+    .p-side .card { text-align: center; font-size: 10px; line-height: 1.8; white-space: pre-line; }
+    /* le lecteur prend le format exact de la vidéo (4/3, 16/9, cinéma…) : pas de bandes noires, du blanc autour */
+    .p-player {
+      --r: 16 / 9; --maxh: 85vh; --w: min(77.6vw, calc(var(--maxh) * (var(--r))));
+      position: relative; aspect-ratio: var(--r); width: var(--w);
+      /* centré sur l'écran (et pas seulement dans sa colonne), sans jamais passer sous la fiche du film */
+      margin-left: max(0px, calc((100vw - var(--w)) / 2 - max(11.2vw, 190px)));
+    }
+    .p-player:has(iframe) { background: #000; }
+    /* films 4/3 (ou plus hauts) : plus petits, pour voir les captures sans descendre */
+    .p-player.narrow { --maxh: 64vh; }
+    .project:has(.p-player.narrow) .p-stills { margin-top: 6vh; }
+    .p-player > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; }
+    /* lecteur vidéo maison : barre de lecture avec timecode */
+    .vp { color: #fff; user-select: none; -webkit-user-select: none; }
+    .vp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; cursor: pointer; }
+    .vp-start {
+      position: absolute; inset: 0; margin: auto; width: max-content; height: max-content;
+      background: rgba(0, 0, 0, .3); border: 0; color: #fff; font: inherit; font-weight: 500; font-size: 12px; letter-spacing: .12em;
+      cursor: pointer; padding: 14px 22px; border: 1px solid rgba(255, 255, 255, .7); transition: background .3s, color .3s;
+    }
+    .vp-start:hover { background: #fff; color: #000; }
+    .vp.started .vp-start { display: none; }
+    .vp-bar {
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 20px 14px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, .6));
+      font-size: 11px; letter-spacing: .06em; transition: opacity .35s;
+    }
+    .vp:not(.started) .vp-bar { opacity: 0; pointer-events: none; }
+    .vp.idle .vp-bar { opacity: 0; }
+    .vp.idle, .vp.idle video { cursor: none; }
+    .vp-track { position: relative; height: 16px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+    .vp-rail, .vp-buf, .vp-prog { position: absolute; left: 0; height: 2px; transition: height .15s; }
+    .vp-rail { right: 0; background: rgba(255, 255, 255, .25); }
+    .vp-buf { width: 0; background: rgba(255, 255, 255, .45); }
+    .vp-prog { width: 0; background: #fff; }
+    .vp-prog::after {
+      content: ""; position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+      background: #fff; transform: translateY(-50%) scale(0); transition: transform .15s;
+    }
+    .vp-track:hover .vp-rail, .vp-track:hover .vp-buf, .vp-track:hover .vp-prog, .vp.seeking .vp-rail, .vp.seeking .vp-buf, .vp.seeking .vp-prog { height: 4px; }
+    .vp-track:hover .vp-prog::after, .vp.seeking .vp-prog::after { transform: translateY(-50%) scale(1); }
+    .vp-tip {
+      position: absolute; bottom: 20px; transform: translateX(-50%); padding: 4px 7px;
+      background: rgba(0, 0, 0, .75); font-size: 10px; pointer-events: none; opacity: 0; transition: opacity .15s;
+    }
+    .vp-track:hover .vp-tip, .vp.seeking .vp-tip { opacity: 1; }
+    .vp-row { display: flex; align-items: center; gap: 24px; margin-top: 8px; }
+    .vp-row .vp-time { margin-right: auto; font-variant-numeric: tabular-nums; }
+    .vp-row button { background: none; border: 0; padding: 0; color: #fff; font: inherit; letter-spacing: inherit; cursor: pointer; border-bottom: 1px solid transparent; }
+    .vp-row button:hover { border-color: currentColor; }
+    .vp:fullscreen { width: 100%; height: 100%; background: #000; }
+    .p-text { max-width: 560px; margin: 64px 0 0 max(11.2vw, 190px); text-transform: none; }
+    .p-stills {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 40px 32px;
+      padding: 0 19px; margin-top: 130px;
+    }
+    .p-stills figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+    .p-stills .slot { aspect-ratio: 2 / 1; }
+    .p-stills img { width: 100%; height: auto; display: block; }   /* les captures gardent leur format, sans recadrage */
+    .p-nav {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 24px;
+      margin-top: 120px; padding: 40px 19px 48px; border-top: 1px solid #e2e2e2;
+    }
+    .p-nav .label { color: var(--muted); display: block; font-size: 10px; }
+    .p-nav .next { text-align: right; }
+
+    /* ---------- INFO : reprise de la maquette Photoshop (positions en vw, base 1960px) ---------- */
+    .info { position: relative; padding-bottom: 8vw; }
+    .info .stage { position: relative; height: 65.8vw; }
+    .info .portrait { position: absolute; top: 6.6vw; left: 8.7vw; width: 34.6vw; aspect-ratio: 1 / 1; object-fit: cover; }
+    .info h2, .info h3 {
+      margin: 0; font-family: var(--title); font-style: italic; font-weight: 800;
+      line-height: 1; text-transform: uppercase; letter-spacing: -.02em;
+    }
+    .info h2 { will-change: transform; position: absolute; top: 9.6vw; left: 40.8vw; z-index: 1; font-size: 2.45vw; white-space: nowrap; }
+    .info h3 { font-size: 1.65vw; margin-bottom: 14px; }
+    .info h2 .light, .info h3 .light { font-weight: 300; }
+    .info .bio { position: absolute; top: 17.2vw; left: 51vw; right: 6.4vw; }
+    .info .ambitions { position: absolute; top: 37.8vw; left: 51vw; right: 6.4vw; }
+    .info .lead { font-size: 10px; line-height: 1.9; font-weight: 500; margin-bottom: 1.6em; }
+    .info .text { font-size: 10px; line-height: 1.9; color: var(--fg); white-space: pre-line; }
+    .info .contact {
+      position: absolute; top: 49.9vw; left: 17.6vw;
+      text-transform: none; font-size: 12px; line-height: 2;
+    }
+    .info .contact span { text-transform: uppercase; }
+    .info .contact a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    /* les 3 petites colonnes */
+    .info .services { margin: 0 6.4vw 0 33.7vw; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.6vw; }
+    .info .services div { display: flex; flex-direction: column; gap: 18px; }
+    .info .services b { font-weight: 400; font-size: 13px; }
+    .info .services p { font-size: 10px; line-height: 1.9; color: var(--fg); }
+    /* 2e photo, alignée à droite */
+    .info .wide { display: block; width: 35.9vw; aspect-ratio: 1243 / 305; object-fit: cover; margin: 3.3vw 6.6vw 0 auto; }
+    /* survol des photos : très légère rotation */
+    .info .portrait, .info .wide { transition: transform .7s cubic-bezier(.22, .61, .36, 1); will-change: transform; }
+    .info .portrait:hover { transform: rotate(-1deg) scale(1.012); }
+    .info .wide:hover { transform: rotate(.8deg) scale(1.015); }
+    @media (prefers-reduced-motion: reduce) { .info .portrait:hover, .info .wide:hover { transform: none; } }
+    /* les 2 phrases en bas à gauche */
+    .info .motto { margin: .9vw 0 0 5.2vw; font-size: 10px; line-height: 1.9; font-weight: 500; display: flex; flex-direction: column; }
+
+    /* ---------- Fond au survol ---------- */
+    .film-bg img { width: 100%; height: 100%; object-fit: contain; padding: 6vh 6vw; }
+    .film-bg img[hidden], .film-bg video[hidden] { display: none; }
+
+    /* ---------- RÉSEAUX : grille de vidéos verticales 9/16 ---------- */
+    .social { padding: 6.6vw 6vw 22vh 2.6vw; }
+    .social-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8vh 1.6vw; }
+    .reel { display: flex; flex-direction: column; gap: 10px; cursor: pointer; }
+    .reel .frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; background: var(--slot); }
+    .reel .frame > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .reel video { transition: transform .7s cubic-bezier(.22, .61, .36, 1); }
+    .reel img { transition: transform .7s cubic-bezier(.22, .61, .36, 1); }
+    .reel:hover video, .reel:hover img { transform: scale(1.02); }
+    /* la miniature fixe par-dessus la vidéo : elle s'efface au survol et revient quand la souris repart */
+    .reel .cover { transition: opacity .35s ease, transform .7s cubic-bezier(.22, .61, .36, 1); }
+    .reel.playing .cover { opacity: 0; }
+    .reel .meta { display: flex; justify-content: space-between; gap: 12px; font-size: 10px; }
+    .reel .meta span:last-child { color: var(--muted); }
+    /* lecture en grand, avec le son */
+    /* fond assombri (plus léger qu'un flou pour le navigateur), vidéo au centre */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .86);
+      display: flex; align-items: center; justify-content: center;
+      animation: fade .3s ease;
+    }
+    .lightbox[hidden] { display: none; }
+    /* la vidéo garde son format exact : pas de cadre noir, juste la vidéo sur le fond assombri */
+    .lightbox video { display: block; width: auto; height: auto; max-height: 86vh; max-width: 92vw; background: transparent; }
+    .lightbox button {
+      position: absolute; top: 4vh; right: 4vw; background: none; border: 0; padding: 0;
+      font: inherit; font-weight: 500; letter-spacing: .06em; color: #fff; cursor: pointer;
+      border-bottom: 1px solid transparent;
+    }
+    body.lb-open { overflow: hidden; }
+    .lightbox button:hover { border-color: currentColor; }
+
+    /* ---------- Mobile ---------- */
+    @media (max-width: 800px) {
+      nav.main { inset: 0 0 auto 0; transform: none; height: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 16px 14px; }
+      nav.main a { position: static; }
+      .column { width: auto; margin: 0 14px; padding-top: 72px; }
+      .film-bg { display: none; }
+      .p-top { grid-template-columns: 1fr; }
+      .p-player { --w: min(100%, calc(85vh * (var(--r)))); margin: 0 auto; }
+      .p-side { order: 2; padding: 24px 14px 0; }
+      .p-side .back { position: static; margin-bottom: 24px; }
+      .p-text { margin: 40px 14px 0; }
+      .p-stills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; padding: 0 14px; margin-top: 56px; }
+      .p-nav { padding: 32px 14px 40px; margin-top: 72px; }
+      .info { padding: 72px 14px 160px; }
+      .info .stage { height: auto; display: flex; flex-direction: column; gap: 32px; }
+      .info .portrait, .info h2, .info .bio, .info .ambitions, .info .contact { position: static; width: auto; }
+      .info .portrait { width: 100%; }
+      .info h2 { font-size: 30px; white-space: normal; order: -1; }
+      .info h3 { font-size: 20px; }
+      .info .services { margin: 48px 0 0; grid-template-columns: 1fr; gap: 28px; }
+      .info .wide { width: 100%; margin: 40px 0 0; }
+      .info .motto { margin: 24px 0 0; }
+      .social { padding: 88px 14px 160px; }
+      .social-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; }
+      .signature { right: 14px; bottom: 14px; width: 96px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #app { animation: none; } }
+  </style>
+</head>
+<body>
+
+  <nav class="main" aria-label="Menu principal">
+    <a href="#/" data-nav="home">FLAVIEN SAUVAITRE</a>
+    <a href="#/films" data-nav="films">FILMS</a>
+    <a href="#/reseaux" data-nav="reseaux">RÉSEAUX</a>
+    <a href="#/info" data-nav="info">INFO</a>
+  </nav>
+
+  <main id="app"></main>
+
+  <a href="https://www.instagram.com/flav.raw/" target="_blank" rel="noopener" aria-label="Instagram de Flavien Sauvaitre (@flav.raw)">
+    <img class="signature black" src="03-LOGO/LOGO-FLAV-NOIR-web.png" alt="FLAV">
+    <img class="signature white" src="03-LOGO/LOGO-FLAV-BLANC-web.png" alt="">
+  </a>
+
+<script>
+/* =====================================================================
+   TES CONTENUS — c'est la seule partie à modifier.
+   Un champ laissé vide ("") affiche une case grise.
+   Tes dossiers : 02-FILMS (films complets), 04-MINIATURE-FILM (mini-vidéos),
+   05-PHOTO (photos), 03-LOGO (logos), 01-SCREEN (captures des films).
+   ===================================================================== */
+
+
+/* Page FLAVIEN SAUVAITRE : la vidéo qui tourne en boucle en fond */
+const HOME_VIDEO = "";                         // ex. "02-FILMS/showreel.mp4"
+
+/* Page FILMS : tes réalisations, dans l'ordre d'affichage
+   - thumb   : la mini-vidéo de la miniature (courte, légère, sans son, en boucle)
+   - preview : la vidéo qui remplit l'écran derrière, au survol.
+               Laisse "" pour reprendre la mini-vidéo de la miniature.
+   - poster  : une image fixe (optionnelle) : affichée en attendant que
+               la mini-vidéo se charge, et en couverture du lecteur
+   - video   : le film complet. Un fichier ("02-FILMS/film-01.mp4")
+               OU un lien Vimeo / YouTube ("https://vimeo.com/123456789")
+   - credits : la fiche à gauche de la vidéo (les --- sont ajoutés tout seuls)
+   - text    : quelques lignes sous la vidéo (optionnel, laisse "" sinon)
+   - stills  : les captures numérotées 001, 002… sous la vidéo (6 par ligne) */
+const FILMS = [
+  {
+    slug: "film-01",
+    title: "NEW BALANCE & RABIBI",
+    year: "2026",
+    credits: "RÉALISÉ, FILMÉ, MONTÉ PAR :\nSTUDIO 17\n& FLAVIEN SAUVAITRE",
+    text: "",
+    thumb: "04-MINIATURE-FILM/MINIATURE-FILM-1-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-1-web.mp4",
+    stills: ["01-SCREEN/FILM-1/F1-1-web.jpg", "01-SCREEN/FILM-1/F1-2-web.jpg", "01-SCREEN/FILM-1/F1-3-web.jpg", "01-SCREEN/FILM-1/F1-4-web.jpg", "01-SCREEN/FILM-1/F1-5-web.jpg", "01-SCREEN/FILM-1/F1-6-web.jpg"]
+  },
+  { slug: "film-02", title: "FROM THE FIRST LAP", year: "2026", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-2-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-2-web.mp4", stills: ["01-SCREEN/FILM-2/F2-1-web.jpg", "01-SCREEN/FILM-2/F2-2-web.jpg", "01-SCREEN/FILM-2/F2-3-web.jpg", "01-SCREEN/FILM-2/F2-4-web.jpg", "01-SCREEN/FILM-2/F2-5-web.jpg", "01-SCREEN/FILM-2/F2-6-web.jpg"] },
+  { slug: "film-06", title: "HOKA - CLIFTON PRO", year: "2025", credits: "RÉALISÉ, FILMÉ, MONTÉ PAR :\nSTUDIO 17\n& FLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-6-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-6-web.mp4", stills: ["01-SCREEN/FILM-6/F6-1-web.jpg", "01-SCREEN/FILM-6/F6-2-web.jpg", "01-SCREEN/FILM-6/F6-3-web.jpg", "01-SCREEN/FILM-6/F6-4-web.jpg", "01-SCREEN/FILM-6/F6-5-web.jpg", "01-SCREEN/FILM-6/F6-6-web.jpg"] },
+  { slug: "film-03", title: "SAFE PLACE", year: "2025", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-3-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-3-web.mp4", stills: ["01-SCREEN/FILM-3/F3-1-web.jpg", "01-SCREEN/FILM-3/F3-2-web.jpg", "01-SCREEN/FILM-3/F3-3-web.jpg", "01-SCREEN/FILM-3/F3-4-web.jpg", "01-SCREEN/FILM-3/F3-5-web.jpg", "01-SCREEN/FILM-3/F3-6-web.jpg"] },
+  { slug: "film-04", title: "CHOISIR LE BON RÊVE", year: "2025", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-4-v2-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-4-web.mp4", stills: ["01-SCREEN/FILM-4/F4-1-web.jpg", "01-SCREEN/FILM-4/F4-2-web.jpg", "01-SCREEN/FILM-4/F4-3-web.jpg", "01-SCREEN/FILM-4/F4-4-web.jpg", "01-SCREEN/FILM-4/F4-5-web.jpg", "01-SCREEN/FILM-4/F4-6-web.jpg"] },
+  { slug: "film-10", title: "HOKA - SPEEDGOAT 7", year: "2025", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-10-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-10-web.mp4", stills: ["01-SCREEN/FILM-10/F10-1-web.jpg", "01-SCREEN/FILM-10/F10-2-web.jpg", "01-SCREEN/FILM-10/F10-3-web.jpg", "01-SCREEN/FILM-10/F10-4-web.jpg", "01-SCREEN/FILM-10/F10-5-web.jpg", "01-SCREEN/FILM-10/F10-6-web.jpg"] },
+  { slug: "film-07", title: "FINALE FFSA F4 - PAUL RICARD", year: "2026", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-7-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-7-web.mp4", stills: ["01-SCREEN/FILM-7/F7-1-web.jpg", "01-SCREEN/FILM-7/F7-2-web.jpg", "01-SCREEN/FILM-7/F7-3-web.jpg", "01-SCREEN/FILM-7/F7-4-web.jpg", "01-SCREEN/FILM-7/F7-5-web.jpg", "01-SCREEN/FILM-7/F7-6-web.jpg"] },
+  { slug: "film-08", title: "30 ANS D’AVIPUR", year: "2025", credits: "RÉALISÉ, FILMÉ, MONTÉ PAR :\nSTUDIO 17\n& FLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-8-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-8.mp4", stills: ["01-SCREEN/FILM-8/F8-1-web.jpg", "01-SCREEN/FILM-8/F8-2-web.jpg", "01-SCREEN/FILM-8/F8-3-web.jpg", "01-SCREEN/FILM-8/F8-4-web.jpg", "01-SCREEN/FILM-8/F8-5-web.jpg", "01-SCREEN/FILM-8/F8-6-web.jpg"] },
+  { slug: "film-11", title: "HOKA - OAKLEY - RUN AVENTURE", year: "2026", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-11-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-11-web.mp4", stills: ["01-SCREEN/FILM-11/F11-1-web.jpg", "01-SCREEN/FILM-11/F11-2-web.jpg", "01-SCREEN/FILM-11/F11-3-web.jpg", "01-SCREEN/FILM-11/F11-4-web.jpg", "01-SCREEN/FILM-11/F11-5-web.jpg", "01-SCREEN/FILM-11/F11-6-web.jpg"] },
+  { slug: "film-09", title: "JE RÊVAIS D’UN AUTRE MONDE", year: "2026", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-9-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-9-web.mp4", stills: ["01-SCREEN/FILM-9/F9-1-web.jpg", "01-SCREEN/FILM-9/F9-2-web.jpg", "01-SCREEN/FILM-9/F9-3-web.jpg", "01-SCREEN/FILM-9/F9-4-web.jpg", "01-SCREEN/FILM-9/F9-5-web.jpg", "01-SCREEN/FILM-9/F9-6-web.jpg"] },
+  { slug: "film-05", title: "LE MANS 2025", year: "2025", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-5-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-5-web.mp4", stills: ["01-SCREEN/FILM-5/F5-1-web.jpg", "01-SCREEN/FILM-5/F5-2-web.jpg", "01-SCREEN/FILM-5/F5-3-web.jpg", "01-SCREEN/FILM-5/F5-4-web.jpg", "01-SCREEN/FILM-5/F5-5-web.jpg", "01-SCREEN/FILM-5/F5-6-web.jpg"] },
+  { slug: "film-12", title: "CHAMPIONNAT DE FRANCE DE DRIFT - LEDENON", year: "2026", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-12-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-12-web.mp4", stills: ["", "", "", "", "", ""] },
+  { slug: "film-13", title: "FFSA TC / MAGNY-COURS", year: "2026", credits: "RÉALISÉ, FILMÉ, MONTÉ :\nFLAVIEN SAUVAITRE", text: "", thumb: "04-MINIATURE-FILM/MINIATURE-FILM-13-web.mp4", poster: "", preview: "", video: "02-FILMS/FILM-13-web.mp4", stills: ["", "", "", "", "", ""] }
+];
+
+/* Page INFO */
+const INFO = {
+  portrait: "05-PHOTO/PHOTO-PROFIL-web.jpg",
+  photo2: "05-PHOTO/PHOTO-INFO.png",            // la photo en bandeau, en bas à droite
+  name: "FLAVIEN SAUVAITRE",                   // 1er mot en gras, la suite en fin
+  lead: "Flavien Sauvaitre, 23 ans, créatif français basé en Maine-et-Loire. Passionné par l'image et la création, j'ai fait mes premières armes dans le sport automobile.",
+  text: `Des paddocks aux circuits internationaux, j'ai eu l'opportunité de documenter cet univers et de travailler au contact de certaines des marques et personnalités majeures qui le font vivre. Une expérience qui m'a permis de construire une identité visuelle et une approche créative solide.`,
+  bioTitle: "Bio",
+  ambitionsTitle: "Ambitions",
+  ambitions: `Ma curiosité et mon envie constante de créer me poussent à explorer de nouveaux horizons et à m'ouvrir à différents secteurs d'activité. Du sport automobile au running et bien d'autres disciplines, je suis animé par l'envie de découvrir de nouveaux univers et d'en raconter les histoires à travers l'image. Chaque projet représente pour moi une nouvelle opportunité d'apprendre, d'expérimenter et de développer mes compétences. C'est cette diversité d'expériences créatives qui nourrit ma vision et me pousse à évoluer continuellement.`,
+  /* Les 3 petites colonnes en bas de la page */
+  services: [
+    { title: "Portraits",  text: "Je mets en lumière des sportifs à travers des portraits vidéo authentiques et immersifs, en racontant leur parcours, leur passion et leur personnalité. Je capture leurs histoires, leurs émotions et les valeurs qui les animent." },
+    { title: "Événement",  text: "Immortaliser les événements sportifs, compétitions, rassemblements, salons et temps forts d'une entreprise à travers un montage rythmé, des images fortes et les émotions vécues sur place." },
+    { title: "Campagnes",  text: "J’accompagne les entreprises dans la réalisation de leurs campagnes de communication, en donnant vie à leurs projets à travers des images impactantes et créatives. Mon objectif : valoriser leur univers, transmettre leur message et mettre en lumière leurs idées en images." }
+  ],
+  /* Les 2 phrases en bas à gauche */
+  motto: ["Toujours à la recherche de nouvelles perspectives.", "Toujours à la recherche de nouvelles façons de créer."],
+  email: "flavien.sauvaitre@gmail.com",
+  instagram: "flav.raw"                        // sans le @
+};
+
+/* =====================================================================
+   Moteur du site — pas besoin d'y toucher.
+   ===================================================================== */
+/* Page RÉSEAUX : tes vidéos verticales (Reels, TikTok, Shorts…)
+   - video  : le fichier vidéo 9/16 (ex. "07-RESEAUX/reel-01.mp4") — lu en boucle sans son au survol,
+              puis en grand avec le son quand on clique dessus
+   - poster : (facultatif) une image de couverture ; sinon la 1re image de la vidéo est utilisée
+   - info   : le petit texte à droite du titre (année, marque, plateforme…) */
+const RESEAUX = [
+  { title: "ROAD TO LE MANS", info: "2025", video: "07-RESEAUX/RESEAUX-1-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-1-web.jpg" },
+  { title: "LAMBORGHINI SUPERTROFEO / NÜRBURGRING", info: "2025", video: "07-RESEAUX/RESEAUX-2-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-2-web.jpg" },
+  { title: "GT WORLD CHALLENGE / MONZA", info: "2025", video: "07-RESEAUX/RESEAUX-3-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-3-web.jpg" },
+  { title: "ANNONCE 24H DU MANS", info: "2025", video: "07-RESEAUX/RESEAUX-4-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-4-web.jpg" },
+  { title: "ANNONCE RUN AVENTURE", info: "2026", video: "07-RESEAUX/RESEAUX-5-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-5-web.jpg" },
+  { title: "FINALE MITJET / PAUL RICARD", info: "2026", video: "07-RESEAUX/RESEAUX-6-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-6-web.jpg" },
+  { title: "ANNONCE MERCH / STUDIO 17", info: "2026", video: "07-RESEAUX/RESEAUX-7-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-7-web.jpg" },
+  { title: "LAMBORGHINI SUPERTROFEO / SPA", info: "2025", video: "07-RESEAUX/RESEAUX-8-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-8-web.jpg" },
+  { title: "WRT / 24H DE SPA", info: "2025", video: "07-RESEAUX/RESEAUX-9-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-9-web.jpg" },
+  { title: "ANNONCE ELMS / CASTELLET", info: "2025", video: "07-RESEAUX/RESEAUX-10-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-10-web.jpg" },
+  { title: "FINALE ALPINE CUP / CASTELLET", info: "2026", video: "07-RESEAUX/RESEAUX-11-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-11-web.jpg" },
+  { title: "GT WORLD CHALLENGE / NÜRBURGRING", info: "2025", video: "07-RESEAUX/RESEAUX-12-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-12-web.jpg" },
+  { title: "TEASER RUN AVENTURE", info: "2026", video: "07-RESEAUX/RESEAUX-13-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-13-web.jpg" },
+  { title: "BOUTSEN VDS / PAUL RICARD", info: "2025", video: "07-RESEAUX/RESEAUX-14-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-14-web.jpg" },
+  { title: "ANNONCE / 24H DE SPA", info: "2025", video: "07-RESEAUX/RESEAUX-15-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-15-web.jpg" },
+  { title: "CFD & LOGITECH", info: "2026", video: "07-RESEAUX/RESEAUX-16-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-16-web.jpg" },
+  { title: "FFSA GT - SPA", info: "2026", video: "07-RESEAUX/RESEAUX-17-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-17-web.jpg" },
+  { title: "CHAZEL TECHNOLOGIE / MAGNY-COURS", info: "2026", video: "07-RESEAUX/RESEAUX-18-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-18-web.jpg" },
+  { title: "PODIUM ELITE CFD / CALMONT", info: "2026", video: "07-RESEAUX/RESEAUX-19-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-19-web.jpg" },
+  { title: "FFSA GT / PAUL RICARD", info: "2025", video: "07-RESEAUX/RESEAUX-20-web.mp4", poster: "09-SCREEN-RESEAUX/RESEAUX-20-web.jpg" }
+];
+
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const media = (src, label, cls = "", ratio = "16 / 9") =>
+  src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(label)}" loading="lazy">`
+      : `<div class="slot ${cls}" style="aspect-ratio:${ratio}">${esc(label)}</div>`;
+
+function viewHome() {
+  return `<section class="hero">${HOME_VIDEO
+    ? `<video autoplay muted loop playsinline src="${esc(HOME_VIDEO)}"></video>`
+    : `<div class="slot">Vidéo en boucle — plein écran</div>`}</section>`;
+}
+
+function viewFilms() {
+  return `<div class="film-bg" aria-hidden="true"><video muted loop playsinline></video></div>
+  <section class="column films">${FILMS.map(f => `
+    <a class="film" href="#/films/${f.slug}" data-bg="${esc(f.preview || f.thumb)}">
+      <div class="thumb">
+        ${f.thumb
+          ? `<video autoplay muted loop playsinline preload="auto" ${f.poster ? `poster="${esc(f.poster)}"` : ""} src="${esc(f.thumb)}"></video>`
+          : f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">`
+          : `<div class="slot">Mini-vidéo 16:9</div>`}
+      </div>
+      <span class="title">${esc(f.title)}</span>
+    </a>`).join("")}</section>`;
+}
+
+/* Lecteur : fichier vidéo, ou lien Vimeo / YouTube */
+function player(src, poster) {
+  if (!src) return `<div class="slot">Film — lecteur vidéo</div>`;
+  const vimeo = src.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  const yt = src.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]{11})/);
+  if (vimeo) return `<iframe src="https://player.vimeo.com/video/${vimeo[1]}?title=0&byline=0&portrait=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Film"></iframe>`;
+  if (yt) return `<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Film"></iframe>`;
+  return `<div class="vp">
+    <video playsinline preload="metadata" ${poster ? `poster="${esc(poster)}"` : ""} src="${esc(src)}#t=0.1"></video>
+    <button class="vp-start" type="button">LECTURE</button>
+    <div class="vp-bar">
+      <div class="vp-track" role="slider" aria-label="Position dans la vidéo" aria-valuemin="0" tabindex="0">
+        <div class="vp-rail"></div><div class="vp-buf"></div><div class="vp-prog"></div><div class="vp-tip">0:00</div>
+      </div>
+      <div class="vp-row">
+        <button class="vp-play" type="button">LECTURE</button>
+        <span class="vp-time">0:00 / 0:00</span>
+        <button class="vp-mute" type="button">COUPER LE SON</button>
+        <button class="vp-full" type="button">PLEIN ÉCRAN</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* Lecteur : lecture/pause, barre de temps cliquable et glissable, son, plein écran */
+const fmt = t => { t = Math.max(0, Math.floor(t || 0)); const m = Math.floor(t / 60), s = t % 60;
+  return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`; };
+
+function bindPlayer() {
+  const vp = document.querySelector(".vp"); if (!vp) return;
+  const v = vp.querySelector("video"), track = vp.querySelector(".vp-track");
+  const prog = vp.querySelector(".vp-prog"), buf = vp.querySelector(".vp-buf"), tip = vp.querySelector(".vp-tip");
+  const time = vp.querySelector(".vp-time"), play = vp.querySelector(".vp-play");
+  const mute = vp.querySelector(".vp-mute"), full = vp.querySelector(".vp-full");
+  let idleTimer, seeking = false;
+
+  const paint = () => {
+    const d = v.duration || 0;
+    prog.style.width = d ? (v.currentTime / d * 100) + "%" : "0";
+    time.textContent = `${fmt(v.currentTime)} / ${fmt(d)}`;
+    track.setAttribute("aria-valuenow", Math.floor(v.currentTime));
+  };
+  const loop = () => { if (!v.isConnected) return; paint(); if (!v.paused) requestAnimationFrame(loop); };
+  const toggle = () => { vp.classList.add("started"); v.paused || v.ended ? v.play() : v.pause(); };
+  const wake = () => {
+    vp.classList.remove("idle"); clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => { if (!v.paused && !seeking) vp.classList.add("idle"); }, 2500);
+  };
+  const ratioAt = e => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+
+  const fitRatio = () => {
+    if (!v.videoWidth || !v.videoHeight) return;
+    const box = vp.parentElement;
+    box.style.setProperty("--r", `${v.videoWidth} / ${v.videoHeight}`);
+    box.classList.toggle("narrow", v.videoWidth / v.videoHeight < 1.6);
+  };
+  v.addEventListener("loadedmetadata", () => { fitRatio(); track.setAttribute("aria-valuemax", Math.floor(v.duration)); paint(); });
+  fitRatio();
+  v.addEventListener("play", () => { play.textContent = "PAUSE"; vp.classList.add("started"); wake(); loop(); });
+  v.addEventListener("pause", () => { play.textContent = "LECTURE"; vp.classList.remove("idle"); paint(); });
+  v.addEventListener("seeked", paint);
+  v.addEventListener("progress", () => {
+    if (v.buffered.length && v.duration) buf.style.width = (v.buffered.end(v.buffered.length - 1) / v.duration * 100) + "%";
+  });
+  v.addEventListener("volumechange", () => { mute.textContent = v.muted ? "REMETTRE LE SON" : "COUPER LE SON"; });
+  v.addEventListener("click", toggle);
+  v.addEventListener("dblclick", () => full.click());
+  vp.querySelector(".vp-start").addEventListener("click", toggle);
+  play.addEventListener("click", toggle);
+  mute.addEventListener("click", () => { v.muted = !v.muted; });
+  full.addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (vp.requestFullscreen) vp.requestFullscreen();
+    else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();   // iPhone
+  });
+  document.addEventListener("fullscreenchange", () => { full.textContent = document.fullscreenElement ? "QUITTER LE PLEIN ÉCRAN" : "PLEIN ÉCRAN"; });
+  vp.addEventListener("mousemove", wake);
+  vp.addEventListener("mouseleave", () => { if (!v.paused) vp.classList.add("idle"); });
+
+  /* la barre : survol = aperçu du temps, clic ou glisser = se déplacer */
+  track.addEventListener("pointermove", e => {
+    const x = ratioAt(e); tip.style.left = (x * 100) + "%"; tip.textContent = fmt(x * (v.duration || 0));
+    if (seeking) { v.currentTime = x * (v.duration || 0); paint(); }
+  });
+  track.addEventListener("pointerdown", e => {
+    seeking = true; vp.classList.add("seeking"); track.setPointerCapture(e.pointerId);
+    v.currentTime = ratioAt(e) * (v.duration || 0); paint();
+  });
+  const stop = () => { seeking = false; vp.classList.remove("seeking"); wake(); };
+  track.addEventListener("pointerup", stop);
+  track.addEventListener("pointercancel", stop);
+}
+
+/* Raccourcis clavier sur la page d'un film : espace = lecture/pause, ← → = 5 s, M = son, F = plein écran */
+document.addEventListener("keydown", e => {
+  const vp = document.querySelector(".vp"); if (!vp || e.metaKey || e.ctrlKey || e.altKey) return;
+  const v = vp.querySelector("video");
+  if (e.key === " " || e.key === "k") { e.preventDefault(); vp.classList.add("started"); v.paused ? v.play() : v.pause(); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); v.currentTime = Math.min(v.duration || 0, v.currentTime + 5); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 5); }
+  else if (e.key === "m") v.muted = !v.muted;
+  else if (e.key === "f") vp.querySelector(".vp-full").click();
+});
+
+function viewFilm(slug) {
+  const i = FILMS.findIndex(f => f.slug === slug);
+  if (i < 0) return viewFilms();
+  const f = FILMS[i];
+  const prev = FILMS[(i - 1 + FILMS.length) % FILMS.length];
+  const next = FILMS[(i + 1) % FILMS.length];
+  document.title = `${f.title} — FLAVIEN SAUVAITRE`;
+  const card = [f.title, f.year, f.credits].filter(Boolean).map(esc).join("\n---\n");
+  return `<article class="project">
+    <div class="p-top">
+      <aside class="p-side">
+        <a class="back" href="#/films">BACK</a>
+        <div class="card">${card}</div>
+      </aside>
+      <div class="p-player">${player(f.video, f.poster)}</div>
+    </div>
+    ${f.text ? `<p class="p-text">${esc(f.text)}</p>` : ""}
+    <div class="p-stills">${f.stills.map((s, k) => `
+      <figure>${s ? `<img src="${esc(s)}" alt="Capture ${k + 1}" loading="lazy">` : `<div class="slot">Capture</div>`}
+        <figcaption>${String(k + 1).padStart(3, "0")}</figcaption></figure>`).join("")}
+    </div>
+    <nav class="p-nav" aria-label="Films">
+      <a href="#/films/${prev.slug}"><span class="label">← Film précédent</span>${esc(prev.title)}</a>
+      <a href="#/films"><span class="label">&nbsp;</span>Tous les films</a>
+      <a class="next" href="#/films/${next.slug}"><span class="label">Film suivant →</span>${esc(next.title)}</a>
+    </nav>
+  </article>`;
+}
+
+/* Titre : 1er mot en gras, la suite en fin (ex. FLAVIEN SAUVAITRE) */
+const title = t => { const [first, ...rest] = String(t).split(" ");
+  return esc(first) + (rest.length ? ` <span class="light">${esc(rest.join(" "))}</span>` : ""); };
+
+function viewInfo() {
+  const d = INFO;
+  return `<section class="info">
+    <div class="stage">
+      ${media(d.portrait, "Portrait de Flavien Sauvaitre", "portrait", "1 / 1")}
+      <h2>${title(d.name)}</h2>
+      <div class="bio">
+        <h3>${title(d.bioTitle)}</h3>
+        <p class="lead">${esc(d.lead)}</p>
+        <p class="text">${esc(d.text)}</p>
+      </div>
+      <div class="ambitions">
+        <h3>${title(d.ambitionsTitle)}</h3>
+        <p class="text">${esc(d.ambitions)}</p>
+      </div>
+      <div class="contact">
+        <div><span>Email :</span> <a href="mailto:${esc(d.email)}">${esc(d.email)}</a></div>
+        <div><span>Instagram :</span> <a href="https://www.instagram.com/${esc(d.instagram)}/" target="_blank" rel="noopener">@${esc(d.instagram)}</a></div>
+      </div>
+    </div>
+    <div class="services">${d.services.map(x => `
+      <div><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join("")}
+    </div>
+    ${d.photo2 ? `<img class="wide" src="${esc(d.photo2)}" alt="Flavien Sauvaitre en tournage" loading="lazy">` : ""}
+    <div class="motto">${d.motto.map(m => `<span>${esc(m)}</span>`).join("")}</div>
+  </section>`;
+}
+
+function viewReseaux() {
+  return `<section class="social">
+    <div class="social-grid">${RESEAUX.map((r, i) => `
+      <div class="reel" data-i="${i}" ${r.video ? `role="button" tabindex="0" aria-label="Lire ${esc(r.title)}"` : ""}>
+        <div class="frame">${r.video
+          ? `<video muted loop playsinline preload="metadata" ${r.poster ? `poster="${esc(r.poster)}"` : ""} src="${esc(r.video)}${r.poster ? "" : "#t=0.1"}"></video>${
+              r.poster ? `<img class="cover" src="${esc(r.poster)}" alt="${esc(r.title)}">` : ""}`
+          : r.poster ? `<img src="${esc(r.poster)}" alt="${esc(r.title)}" loading="lazy">`
+          : `<div class="slot">Vidéo 9/16</div>`}</div>
+        <div class="meta"><span>${esc(r.title)}</span><span>${esc(r.info)}</span></div>
+      </div>`).join("")}
+    </div>
+  </section>`;
+}
+
+/* Réseaux : lecture au survol, en grand au clic */
+const lightbox = document.createElement("div");
+lightbox.className = "lightbox"; lightbox.hidden = true;
+lightbox.innerHTML = `<button type="button">FERMER</button><video controls playsinline></video>`;
+document.body.appendChild(lightbox);
+const lbVideo = lightbox.querySelector("video");
+function closeLightbox() { lbVideo.pause(); lbVideo.removeAttribute("src"); lbVideo.load(); lightbox.hidden = true; document.body.classList.remove("lb-open"); }
+lightbox.querySelector("button").addEventListener("click", closeLightbox);
+lightbox.addEventListener("click", e => { if (e.target === lightbox) closeLightbox(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !lightbox.hidden) closeLightbox(); });
+
+function bindReels() {
+  const touch = matchMedia("(hover: none)").matches;
+  document.querySelectorAll(".reel").forEach(reel => {
+    const v = reel.querySelector("video"); if (!v) return;
+    const r = RESEAUX[reel.dataset.i];
+    if (touch) { reel.classList.add("playing"); v.autoplay = true; v.play().catch(() => {}); }
+    else {
+      reel.addEventListener("mouseenter", () => { reel.classList.add("playing"); v.play().catch(() => {}); });
+      reel.addEventListener("mouseleave", () => { reel.classList.remove("playing"); v.pause(); v.currentTime = 0; });
+    }
+    const open = () => { v.pause(); lbVideo.src = r.video; lightbox.hidden = false; document.body.classList.add("lb-open"); lbVideo.play().catch(() => {}); };
+    reel.addEventListener("click", open);
+    reel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  });
+}
+
+/* Au survol d'un film : il remplit l'écran derrière */
+function bindPreviews() {
+  const bg = app.querySelector(".film-bg");
+  if (!bg) return;
+  const v = bg.querySelector("video");
+  const im = bg.querySelector("img");
+  let hideTimer;
+  app.querySelectorAll(".film").forEach(card => {
+    const src = card.dataset.bg;
+    if (!src) return;
+    const isVideo = /\.(mp4|webm|mov|m4v)$/i.test(src);
+    card.addEventListener("mouseenter", () => {
+      clearTimeout(hideTimer);
+      if (isVideo) {
+        if (im) im.hidden = true;
+        v.hidden = false;
+        if (v.getAttribute("src") !== src) v.src = src;
+        v.play().catch(() => {});
+      } else if (im) {
+        v.hidden = true; v.pause();
+        im.hidden = false;
+        if (im.getAttribute("src") !== src) im.src = src;
+      }
+      bg.classList.add("on");
+    });
+    card.addEventListener("mouseleave", () => {
+      bg.classList.remove("on");
+      hideTimer = setTimeout(() => v.pause(), 400);
+    });
+  });
+}
+
+/* Navigation : #/  #/films  #/films/xxx  #/info  #/reseaux */
+function route() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  const page = parts[0] || "home";
+  document.title = "FLAVIEN SAUVAITRE";
+
+  app.innerHTML =
+    page === "films"   ? (parts[1] ? viewFilm(parts[1]) : viewFilms()) :
+    page === "info"    ? viewInfo() :
+    page === "reseaux" ? viewReseaux() :
+                         viewHome();
+
+  document.body.classList.toggle("is-film", page === "films" && !!parts[1] && FILMS.some(f => f.slug === parts[1]));
+  document.body.classList.toggle("on-video", page === "home");
+  app.style.animation = "none"; app.offsetHeight; app.style.animation = "";
+  document.querySelectorAll("nav.main a").forEach(a =>
+    a.classList.toggle("active", a.dataset.nav === (["films", "info", "reseaux"].includes(page) ? page : "home")));
+  if (!lightbox.hidden) closeLightbox();
+  bindPreviews();
+  bindReels();
+  bindPlayer();
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", route);
+
+/* Info : le grand titre descend très légèrement quand on scrolle */
+let ticking = false;
+window.addEventListener("scroll", () => {
+  if (ticking) return; ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    const h = document.querySelector(".info h2");
+    if (!h || matchMedia("(max-width: 800px), (prefers-reduced-motion: reduce)").matches) return;
+    h.style.transform = `translateY(${Math.min(window.scrollY * 0.12, 120)}px)`;
+  });
+}, { passive: true });
+route();
+</script>
+</body>
+</html>
