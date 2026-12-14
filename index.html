@@ -321,7 +321,7 @@
 
 
 /* Page FLAVIEN SAUVAITRE : la vidéo qui tourne en boucle en fond */
-const HOME_VIDEO = "";                         // ex. "02-FILMS/showreel.mp4"
+const HOME_VIDEO = "04-MINIATURE-FILM/FILM-ACCUEIL-web.mp4"; // vidéo d'accueil en boucle, plein écran
 
 /* Page FILMS : tes réalisations, dans l'ordre d'affichage
    - thumb   : la mini-vidéo de la miniature (courte, légère, sans son, en boucle)
@@ -419,7 +419,7 @@ const media = (src, label, cls = "", ratio = "16 / 9") =>
 
 function viewHome() {
   return `<section class="hero">${HOME_VIDEO
-    ? `<video autoplay muted loop playsinline src="${esc(HOME_VIDEO)}"></video>`
+    ? `<video autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture src="${esc(HOME_VIDEO)}"></video>`
     : `<div class="slot">Vidéo en boucle — plein écran</div>`}</section>`;
 }
 
@@ -697,6 +697,8 @@ function route() {
   bindPreviews();
   bindReels();
   bindPlayer();
+  const hv = app.querySelector(".hero video");
+  if (hv) { hv.muted = true; hv.defaultMuted = true; const p = hv.play(); if (p) p.catch(() => {}); }
   window.scrollTo(0, 0);
 }
 
@@ -713,7 +715,16 @@ window.addEventListener("scroll", () => {
     h.style.transform = `translateY(${Math.min(window.scrollY * 0.12, 120)}px)`;
   });
 }, { passive: true });
+
+/* À chaque arrivée sur le site (ordinateur ou iPhone), on démarre sur l'accueil,
+   même si l'adresse contient encore #/films, #/info… (rechargement, favori, onglet rouvert). */
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+if (location.hash && location.hash !== "#/") history.replaceState(null, "", location.pathname + location.search);
 route();
+/* Retour arrière Safari/iPhone : la page peut être restaurée depuis le cache, on revient aussi sur l'accueil */
+window.addEventListener("pageshow", e => {
+  if (e.persisted && location.hash && location.hash !== "#/") { history.replaceState(null, "", location.pathname + location.search); route(); }
+});
 </script>
 </body>
 </html>
