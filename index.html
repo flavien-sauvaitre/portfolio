@@ -7,7 +7,7 @@
   <meta name="description" content="Flavien Sauvaitre — films.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
   <style>
     /* Ta police Inter (variable), depuis le dossier 06-FONT */
@@ -196,21 +196,21 @@
 
     /* ---------- INFO : reprise de la maquette Photoshop (positions en vw, base 1960px) ---------- */
     .info { position: relative; padding-bottom: 8vw; }
-    .info .stage { position: relative; height: 65.8vw; }
+    .info .stage { position: relative; height: 61.9vw; }
     .info .portrait { position: absolute; top: 6.6vw; left: 8.7vw; width: 34.6vw; aspect-ratio: 1 / 1; object-fit: cover; }
     .info h2, .info h3 {
       margin: 0; font-family: var(--title); font-style: italic; font-weight: 800;
       line-height: 1; text-transform: uppercase; letter-spacing: -.02em;
     }
-    .info h2 { will-change: transform; position: absolute; top: 9.6vw; left: 40.8vw; z-index: 1; font-size: 2.45vw; white-space: nowrap; }
+    .info h2 { will-change: transform; position: absolute; top: 6.6vw; left: 51vw; z-index: 1; font-size: 2.45vw; white-space: nowrap; }
     .info h3 { font-size: 1.65vw; margin-bottom: 14px; }
     .info h2 .light, .info h3 .light { font-weight: 300; }
-    .info .bio { position: absolute; top: 17.2vw; left: 51vw; right: 6.4vw; }
-    .info .ambitions { position: absolute; top: 37.8vw; left: 51vw; right: 6.4vw; }
+    .info .bio { position: absolute; top: 12.6vw; left: 51vw; right: 6.4vw; }
+    .info .ambitions { position: absolute; top: 34.2vw; left: 51vw; right: 6.4vw; }
     .info .lead { font-size: 10px; line-height: 1.9; font-weight: 500; margin-bottom: 1.6em; }
     .info .text { font-size: 10px; line-height: 1.9; color: var(--fg); white-space: pre-line; }
     .info .contact {
-      position: absolute; top: 49.9vw; left: 17.6vw;
+      position: absolute; top: 45.4vw; left: 17.6vw;
       text-transform: none; font-size: 12px; line-height: 2;
     }
     .info .contact span { text-transform: uppercase; }
@@ -218,15 +218,18 @@
     /* les 3 petites colonnes */
     .info .services { margin: 0 6.4vw 0 33.7vw; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.6vw; }
     .info .services div { display: flex; flex-direction: column; gap: 18px; }
-    .info .services b { font-weight: 400; font-size: 13px; }
+    .info .services b { font-weight: 700; font-size: 13px; }
     .info .services p { font-size: 10px; line-height: 1.9; color: var(--fg); }
+    /* photo verticale, à gauche entre le contact et les phrases du bas */
+    .info .tall { position: absolute; top: 52.6vw; left: 8.7vw; width: 16vw; aspect-ratio: 2 / 3; object-fit: cover; }
     /* 2e photo, alignée à droite */
     .info .wide { display: block; width: 35.9vw; aspect-ratio: 1243 / 305; object-fit: cover; margin: 3.3vw 6.6vw 0 auto; }
     /* survol des photos : très légère rotation */
-    .info .portrait, .info .wide { transition: transform .7s cubic-bezier(.22, .61, .36, 1); will-change: transform; }
+    .info .portrait, .info .wide, .info .tall { transition: transform .7s cubic-bezier(.22, .61, .36, 1); will-change: transform; }
     .info .portrait:hover { transform: rotate(-1deg) scale(1.012); }
     .info .wide:hover { transform: rotate(.8deg) scale(1.015); }
-    @media (prefers-reduced-motion: reduce) { .info .portrait:hover, .info .wide:hover { transform: none; } }
+    .info .tall:hover { transform: rotate(1deg) scale(1.015); }
+    @media (prefers-reduced-motion: reduce) { .info .portrait:hover, .info .wide:hover, .info .tall:hover { transform: none; } }
     /* les 2 phrases en bas à gauche */
     .info .motto { margin: .9vw 0 0 5.2vw; font-size: 10px; line-height: 1.9; font-weight: 500; display: flex; flex-direction: column; }
 
@@ -285,6 +288,7 @@
       .info .portrait { width: 100%; }
       .info h2 { font-size: 30px; white-space: normal; order: -1; }
       .info h3 { font-size: 20px; }
+      .info .tall { position: static; display: block; width: 100%; margin: 48px 0 0; }
       .info .services { margin: 48px 0 0; grid-template-columns: 1fr; gap: 28px; }
       .info .wide { width: 100%; margin: 40px 0 0; }
       .info .motto { margin: 24px 0 0; }
@@ -361,6 +365,7 @@ const FILMS = [
 /* Page INFO */
 const INFO = {
   portrait: "05-PHOTO/PHOTO-PROFIL-web.jpg",
+  photo3: "05-PHOTO/PHOTO-INFO-2-web.jpg",       // photo verticale, à gauche de « Portraits »
   photo2: "05-PHOTO/PHOTO-INFO.png",            // la photo en bandeau, en bas à droite
   name: "FLAVIEN SAUVAITRE",                   // 1er mot en gras, la suite en fin
   lead: "Flavien Sauvaitre, 23 ans, créatif français basé en Maine-et-Loire. Passionné par l'image et la création, j'ai fait mes premières armes dans le sport automobile.",
@@ -371,7 +376,7 @@ const INFO = {
   /* Les 3 petites colonnes en bas de la page */
   services: [
     { title: "Portraits",  text: "Je mets en lumière des sportifs à travers des portraits vidéo authentiques et immersifs, en racontant leur parcours, leur passion et leur personnalité. Je capture leurs histoires, leurs émotions et les valeurs qui les animent." },
-    { title: "Événement",  text: "Immortaliser les événements sportifs, compétitions, rassemblements, salons et temps forts d'une entreprise à travers un montage rythmé, des images fortes et les émotions vécues sur place." },
+    { title: "Événements",  text: "Immortaliser les événements sportifs, compétitions, rassemblements, salons et temps forts d'une entreprise à travers un montage rythmé, des images fortes et les émotions vécues sur place." },
     { title: "Campagnes",  text: "J’accompagne les entreprises dans la réalisation de leurs campagnes de communication, en donnant vie à leurs projets à travers des images impactantes et créatives. Mon objectif : valoriser leur univers, transmettre leur message et mettre en lumière leurs idées en images." }
   ],
   /* Les 2 phrases en bas à gauche */
@@ -594,6 +599,7 @@ function viewInfo() {
         <div><span>Instagram :</span> <a href="https://www.instagram.com/${esc(d.instagram)}/" target="_blank" rel="noopener">@${esc(d.instagram)}</a></div>
       </div>
     </div>
+    ${d.photo3 ? `<img class="tall" src="${esc(d.photo3)}" alt="Flavien Sauvaitre" loading="lazy">` : ""}
     <div class="services">${d.services.map(x => `
       <div><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join("")}
     </div>
@@ -712,7 +718,7 @@ window.addEventListener("scroll", () => {
     ticking = false;
     const h = document.querySelector(".info h2");
     if (!h || matchMedia("(max-width: 800px), (prefers-reduced-motion: reduce)").matches) return;
-    h.style.transform = `translateY(${Math.min(window.scrollY * 0.12, 120)}px)`;
+    h.style.transform = `translateY(${Math.min(window.scrollY * 0.12, window.innerWidth * 0.025)}px)`; // s'arrête avant le texte Bio
   });
 }, { passive: true });
 
